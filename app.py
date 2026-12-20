@@ -1,9 +1,11 @@
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
+import adm_theme
 from src.banking_model import analyze_banking_stress_and_anomalies
 
 st.set_page_config(page_title="Banking & Financial Stress Malaysia", layout="wide")
+adm_theme.apply()
 st.title("BANKING & FINANCIAL STRESS ANALYZER")
 st.caption("Credit Growth Anomaly Detection & Yield Spreads (Tables 4.3, 4.4, 4.6)")
 
@@ -23,17 +25,22 @@ with c1:
         x=df_stress["z_score"],
         y=df_stress["sector"],
         orientation="h",
-        marker_color=["#D92B2B" if anom else "#1D4ED8" for anom in df_stress["is_anomaly"]]
+        marker_color=[adm_theme.C["chart"][3] if anom else adm_theme.C["chart"][0] for anom in df_stress["is_anomaly"]]
     ))
-    fig1.update_layout(title="Credit Growth Anomaly Z-Score (Red = Anomaly)", paper_bgcolor="#FFFFFF")
+    adm_theme.plotly_layout(fig1, title="Credit Growth Anomaly Z-Score (Red = Anomaly)")
     st.plotly_chart(fig1, use_container_width=True)
 
 with c2:
     months = ["jan_2026", "feb_2026", "mar_2026", "apr_2026", "may_2026", "jun_2026", "jul_2026"]
     fig2 = go.Figure()
+    # Eight series, five kit colours: colour by order within each type, solid for Government, dashed for Corporate.
+    type_count = {}
     for _, r in df_yields.iterrows():
-        fig2.add_trace(go.Scatter(x=months, y=[float(r[m]) for m in months], mode="lines+markers", name=str(r["instrument"])))
-    fig2.update_layout(title="MGS & Corporate Bond Yields 2026", paper_bgcolor="#FFFFFF")
+        n = type_count.get(r["type"], 0)
+        type_count[r["type"]] = n + 1
+        line = dict(color=adm_theme.C["chart"][n % 5], dash="solid" if r["type"] == "Government" else "dash")
+        fig2.add_trace(go.Scatter(x=months, y=[float(r[m]) for m in months], mode="lines+markers", name=str(r["instrument"]), line=line))
+    adm_theme.plotly_layout(fig2, title="MGS & Corporate Bond Yields 2026")
     st.plotly_chart(fig2, use_container_width=True)
 
 st.dataframe(df_stress, use_container_width=True)
